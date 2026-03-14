@@ -1,0 +1,1247 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <!-- 기본 메타 태그 -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>포탈 관리자</title>
+  <style>
+    /* ===== 전역 스타일 ===== */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --bg: #1a1f36;
+      --bg2: #141929;
+      --panel: #212842;
+      --panel2: #263050;
+      --border: rgba(255,255,255,0.08);
+      --accent: #7c4dff;
+      --accent2: #5e35e0;
+      --text: #e8eaf6;
+      --text2: rgba(232,234,246,0.55);
+      --danger: #e53935;
+      --success: #43a047;
+      --radius: 12px;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Outfit', 'Noto Sans KR', sans-serif;
+      min-height: 100vh;
+    }
+
+    /* ===== 상단 헤더 바 ===== */
+    .topbar {
+      background: var(--bg2);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 200;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .topbar-logo {
+      font-size: 1.3rem;
+      font-weight: 800;
+      color: var(--text);
+      letter-spacing: -0.03em;
+    }
+
+    .topbar-badge {
+      font-size: 0.7rem;
+      background: var(--accent);
+      color: #fff;
+      padding: 3px 8px;
+      border-radius: 20px;
+      font-weight: 600;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* ===== 버튼 공통 스타일 ===== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 18px;
+      border-radius: var(--radius);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      transition: all 0.2s ease;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--accent2); transform: translateY(-1px); }
+
+    .btn-secondary {
+      background: var(--panel2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-secondary:hover { background: var(--panel); }
+
+    .btn-danger {
+      background: rgba(229, 57, 53, 0.15);
+      color: #ef9a9a;
+      border: 1px solid rgba(229, 57, 53, 0.2);
+    }
+    .btn-danger:hover { background: rgba(229, 57, 53, 0.3); }
+
+    .btn-icon {
+      padding: 8px 10px;
+      background: var(--panel2);
+      color: var(--text2);
+      border: 1px solid var(--border);
+      font-size: 1rem;
+    }
+    .btn-icon:hover { color: var(--text); background: var(--panel); }
+
+    .btn-sm {
+      padding: 6px 12px;
+      font-size: 0.78rem;
+    }
+
+    /* ===== 메인 레이아웃 ===== */
+    .layout {
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      min-height: calc(100vh - 57px);
+    }
+
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+      .panel-right { display: none; }
+      .panel-right.show { display: block; }
+    }
+
+    /* ===== 좌측 입력 폼 패널 ===== */
+    .panel-left {
+      background: var(--bg2);
+      border-right: 1px solid var(--border);
+      padding: 24px;
+      overflow-y: auto;
+    }
+
+    .section-title {
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text2);
+      margin-bottom: 14px;
+    }
+
+    /* ===== 포탈 설정 섹션 ===== */
+    .config-section {
+      background: var(--panel);
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 20px;
+      border: 1px solid var(--border);
+    }
+
+    /* ===== 폼 스타일 ===== */
+    .form-section {
+      background: var(--panel);
+      border-radius: 16px;
+      padding: 20px;
+      border: 1px solid var(--border);
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text2);
+      margin-bottom: 6px;
+    }
+
+    .form-input,
+    .form-textarea {
+      width: 100%;
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 14px;
+      color: var(--text);
+      font-size: 0.88rem;
+      font-family: inherit;
+      transition: border-color 0.2s;
+      outline: none;
+    }
+
+    .form-input:focus,
+    .form-textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(124, 77, 255, 0.15);
+    }
+
+    .form-textarea {
+      resize: vertical;
+      min-height: 70px;
+    }
+
+    /* ===== 아이콘 입력 영역 ===== */
+    .icon-input-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      align-items: start;
+    }
+
+    .icon-preview-box {
+      width: 52px;
+      height: 52px;
+      border-radius: 12px;
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .icon-preview-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    /* ===== 색상 입력 ===== */
+    .color-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .color-picker {
+      width: 48px;
+      height: 38px;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      padding: 2px;
+      background: var(--bg2);
+    }
+
+    /* 색상 프리셋 버튼들 */
+    .color-presets {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+
+    .color-preset {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform 0.15s, border-color 0.15s;
+    }
+    .color-preset:hover { transform: scale(1.2); }
+    .color-preset.active { border-color: #fff; }
+
+    /* ===== 파일 업로드 버튼 ===== */
+    .upload-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      background: var(--panel2);
+      border: 1px dashed rgba(255,255,255,0.2);
+      border-radius: 10px;
+      color: var(--text2);
+      font-size: 0.78rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      width: 100%;
+      justify-content: center;
+    }
+    .upload-btn:hover { background: var(--panel); color: var(--text); }
+
+    /* 실제 파일 input 숨김 */
+    #iconFileInput { display: none; }
+
+    /* ===== 폼 하단 액션 버튼 ===== */
+    .form-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    /* ===== 우측 앱 목록 패널 ===== */
+    .panel-right {
+      padding: 24px;
+      overflow-y: auto;
+    }
+
+    .panel-right-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+
+    /* ===== 등록 앱 카드 목록 ===== */
+    .app-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* 개별 앱 관리 카드 */
+    .app-item {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      transition: background 0.2s;
+    }
+
+    .app-item:hover { background: var(--panel2); }
+
+    /* 앱 카드 색상 인디케이터 */
+    .app-item-color {
+      width: 4px;
+      height: 44px;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+
+    /* 앱 카드 아이콘 */
+    .app-item-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+
+    .app-item-icon img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    /* 앱 정보 텍스트 */
+    .app-item-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .app-item-name {
+      font-weight: 700;
+      font-size: 0.9rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .app-item-url {
+      font-size: 0.72rem;
+      color: var(--text2);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 2px;
+    }
+
+    /* 앱 카드 액션 버튼 그룹 */
+    .app-item-actions {
+      display: flex;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    /* ===== 빈 상태 ===== */
+    .empty-list {
+      text-align: center;
+      padding: 50px 20px;
+      color: var(--text2);
+    }
+
+    .empty-list-icon {
+      font-size: 48px;
+      margin-bottom: 16px;
+      display: block;
+      opacity: 0.4;
+    }
+
+    /* ===== 미리보기 섹션 ===== */
+    .preview-section {
+      margin-top: 28px;
+    }
+
+    .preview-section .section-title {
+      margin-bottom: 12px;
+    }
+
+    .preview-container {
+      background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+      border-radius: 16px;
+      padding: 24px;
+      border: 1px solid var(--border);
+      min-height: 160px;
+    }
+
+    .preview-header {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .preview-title {
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: #fff;
+      text-shadow: 0 0 20px rgba(160,120,255,0.6);
+    }
+
+    .preview-subtitle {
+      font-size: 0.75rem;
+      color: rgba(255,255,255,0.45);
+      margin-top: 4px;
+    }
+
+    /* 미리보기 카드 그리드 */
+    .preview-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+      gap: 10px;
+    }
+
+    /* 미리보기 카드 */
+    .preview-card {
+      background: rgba(255,255,255,0.07);
+      border: 0.5px solid rgba(255,255,255,0.15);
+      border-radius: 12px;
+      padding: 14px 10px 12px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .preview-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: var(--card-color, #7c4dff);
+    }
+
+    .preview-card-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      margin: 0 auto 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      overflow: hidden;
+    }
+
+    .preview-card-icon img {
+      width: 100%; height: 100%; object-fit: cover;
+    }
+
+    .preview-card-name {
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .preview-empty {
+      text-align: center;
+      color: rgba(255,255,255,0.3);
+      font-size: 0.8rem;
+      padding: 20px;
+    }
+
+    /* ===== 토스트 알림 ===== */
+    #toastContainer {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .toast {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 18px;
+      border-radius: var(--radius);
+      font-size: 0.85rem;
+      font-weight: 500;
+      min-width: 220px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+      animation: toastIn 0.3s cubic-bezier(0.34,1.56,0.64,1) forwards;
+      pointer-events: all;
+    }
+
+    .toast-success {
+      background: rgba(67, 160, 71, 0.95);
+      color: #fff;
+    }
+
+    .toast-error {
+      background: rgba(229, 57, 53, 0.95);
+      color: #fff;
+    }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateX(20px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    @keyframes toastOut {
+      from { opacity: 1; transform: translateX(0); }
+      to { opacity: 0; transform: translateX(20px); }
+    }
+
+    /* ===== 확인 다이얼로그 ===== */
+    .dialog-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.6);
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(4px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+    }
+
+    .dialog-overlay.show {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    .dialog {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 28px;
+      max-width: 360px;
+      width: 90%;
+      transform: scale(0.95);
+      transition: transform 0.2s;
+    }
+
+    .dialog-overlay.show .dialog {
+      transform: scale(1);
+    }
+
+    .dialog-title {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .dialog-desc {
+      font-size: 0.85rem;
+      color: var(--text2);
+      margin-bottom: 22px;
+      line-height: 1.5;
+    }
+
+    .dialog-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+    }
+
+    /* ===== 탭 (모바일 전용) ===== */
+    .mobile-tabs {
+      display: none;
+      background: var(--bg2);
+      border-bottom: 1px solid var(--border);
+    }
+
+    @media (max-width: 900px) {
+      .mobile-tabs {
+        display: flex;
+      }
+      .layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .tab-btn {
+      flex: 1;
+      padding: 12px;
+      background: none;
+      border: none;
+      color: var(--text2);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: color 0.2s, border-color 0.2s;
+    }
+
+    .tab-btn.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+
+    /* 수정 모드 강조 */
+    .form-section.editing {
+      border-color: rgba(124, 77, 255, 0.5);
+      box-shadow: 0 0 0 2px rgba(124, 77, 255, 0.12);
+    }
+
+    .editing-badge {
+      display: none;
+      font-size: 0.72rem;
+      background: rgba(124,77,255,0.2);
+      color: #b39ddb;
+      border: 1px solid rgba(124,77,255,0.3);
+      padding: 3px 10px;
+      border-radius: 20px;
+      margin-left: 10px;
+    }
+
+    .form-section.editing + .editing-badge,
+    .editing-badge.show { display: inline-block; }
+
+    /* 편집 모드 타이틀 바 */
+    .form-header {
+      display: flex;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .form-title {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ===== 상단 헤더 ===== -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <span class="topbar-logo">⚙️ 포탈 관리자</span>
+      <span class="topbar-badge">Admin</span>
+    </div>
+    <div class="topbar-right">
+      <a href="index.html" class="btn btn-secondary">🏠 포탈로 이동</a>
+    </div>
+  </header>
+
+  <!-- 모바일 탭 -->
+  <div class="mobile-tabs">
+    <button class="tab-btn active" onclick="switchTab('form')">✏️ 앱 추가</button>
+    <button class="tab-btn" onclick="switchTab('list')">📋 앱 목록</button>
+  </div>
+
+  <!-- ===== 메인 레이아웃 ===== -->
+  <div class="layout">
+
+    <!-- ===== 좌측 패널: 입력 폼 ===== -->
+    <aside class="panel-left" id="panelForm">
+
+      <!-- 포탈 설정 섹션 -->
+      <div class="config-section">
+        <p class="section-title">포탈 설정</p>
+        <div class="form-group">
+          <label class="form-label">포탈 제목</label>
+          <input type="text" class="form-input" id="cfgTitle" placeholder="My Portal" value="">
+        </div>
+        <div class="form-group" style="margin-bottom:0">
+          <label class="form-label">서브 타이틀</label>
+          <input type="text" class="form-input" id="cfgSubtitle" placeholder="나의 앱 모음" value="">
+        </div>
+        <div style="margin-top:12px; text-align:right">
+          <button class="btn btn-primary btn-sm" onclick="saveConfig()">💾 설정 저장</button>
+        </div>
+      </div>
+
+      <!-- 앱 등록/수정 폼 -->
+      <div style="margin-bottom:14px">
+        <div class="form-header">
+          <p class="section-title" style="margin:0">앱 등록</p>
+          <span class="editing-badge" id="editingBadge">수정 중</span>
+        </div>
+      </div>
+
+      <div class="form-section" id="appForm">
+        <!-- 앱 이름 -->
+        <div class="form-group">
+          <label class="form-label">앱 이름 *</label>
+          <input type="text" class="form-input" id="appName" placeholder="예: 메모장, 계산기...">
+        </div>
+
+        <!-- 한 줄 설명 -->
+        <div class="form-group">
+          <label class="form-label">한 줄 설명</label>
+          <input type="text" class="form-input" id="appDesc" placeholder="앱에 대한 간단한 설명">
+        </div>
+
+        <!-- URL -->
+        <div class="form-group">
+          <label class="form-label">URL *</label>
+          <input type="url" class="form-input" id="appUrl" placeholder="https://...">
+        </div>
+
+        <!-- 아이콘 -->
+        <div class="form-group">
+          <label class="form-label">아이콘</label>
+          <div class="icon-input-row">
+            <div>
+              <input type="text" class="form-input" id="appIcon" placeholder="이모지 입력 (예: 🚀)" maxlength="8" oninput="updateIconPreview()">
+              <label class="upload-btn" style="margin-top:8px">
+                🖼️ 이미지 파일 업로드
+                <input type="file" id="iconFileInput" accept="image/*" onchange="handleIconUpload(event)">
+              </label>
+            </div>
+            <div class="icon-preview-box" id="iconPreview">📦</div>
+          </div>
+        </div>
+
+        <!-- 테마 색상 -->
+        <div class="form-group">
+          <label class="form-label">테마 색상</label>
+          <div class="color-row">
+            <input type="text" class="form-input" id="appColor" placeholder="#7c4dff" value="#7c4dff" oninput="syncColorPicker()">
+            <input type="color" class="color-picker" id="colorPicker" value="#7c4dff" oninput="syncColorInput()">
+          </div>
+          <!-- 색상 프리셋 -->
+          <div class="color-presets" id="colorPresets">
+            <!-- 자바스크립트로 생성 -->
+          </div>
+        </div>
+
+        <!-- 폼 액션 버튼 -->
+        <div class="form-actions">
+          <button class="btn btn-primary" style="flex:1" onclick="saveApp()">💾 저장</button>
+          <button class="btn btn-secondary" onclick="resetForm()">✕ 초기화</button>
+        </div>
+      </div>
+
+    </aside>
+
+    <!-- ===== 우측 패널: 앱 목록 + 미리보기 ===== -->
+    <main class="panel-right" id="panelList">
+
+      <!-- 등록된 앱 목록 -->
+      <div class="panel-right-header">
+        <p class="section-title" style="margin:0">등록된 앱</p>
+        <span id="appCount" style="font-size:0.75rem; color:var(--text2)">0개</span>
+      </div>
+
+      <div class="app-list" id="appList">
+        <!-- 앱 카드가 여기에 동적으로 추가됩니다 -->
+      </div>
+
+      <!-- 미리보기 영역 -->
+      <div class="preview-section">
+        <p class="section-title">미리보기</p>
+        <div class="preview-container">
+          <div class="preview-header">
+            <div class="preview-title" id="previewTitle">My Portal</div>
+            <div class="preview-subtitle" id="previewSubtitle">나의 앱 모음</div>
+          </div>
+          <div class="preview-grid" id="previewGrid">
+            <!-- 미리보기 카드 -->
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- ===== 삭제 확인 다이얼로그 ===== -->
+  <div class="dialog-overlay" id="deleteDialog">
+    <div class="dialog">
+      <h3 class="dialog-title">🗑️ 앱 삭제</h3>
+      <p class="dialog-desc" id="deleteDialogDesc">이 앱을 삭제하시겠습니까?<br>이 작업은 되돌릴 수 없습니다.</p>
+      <div class="dialog-actions">
+        <button class="btn btn-secondary" onclick="closeDeleteDialog()">취소</button>
+        <button class="btn btn-danger" onclick="confirmDelete()">삭제</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 토스트 컨테이너 ===== -->
+  <div id="toastContainer"></div>
+
+  <script>
+    // ===== 전역 상태 =====
+    let apps = [];           // 앱 목록
+    let editingId = null;    // 수정 중인 앱 ID (null이면 신규 추가 모드)
+    let deleteTargetId = null; // 삭제 대상 ID
+
+    // 색상 프리셋 목록
+    const COLOR_PRESETS = [
+      '#7c4dff', '#3d5afe', '#00b0ff', '#00bfa5',
+      '#43a047', '#ffb300', '#f4511e', '#e91e63',
+      '#8d6e63', '#546e7a'
+    ];
+
+    // ===== 초기화 =====
+    function init() {
+      loadApps();
+      loadConfig();
+      renderColorPresets();
+      renderAppList();
+      renderPreview();
+      updateIconPreview();
+    }
+
+    // ===== localStorage에서 앱 데이터 로드 =====
+    function loadApps() {
+      try {
+        const data = localStorage.getItem('portalApps');
+        apps = data ? JSON.parse(data) : [];
+      } catch {
+        apps = [];
+      }
+      apps.sort((a, b) => (a.order || 0) - (b.order || 0));
+    }
+
+    // ===== localStorage에 앱 데이터 저장 =====
+    function saveApps() {
+      try {
+        localStorage.setItem('portalApps', JSON.stringify(apps));
+      } catch (e) {
+        showToast('저장 실패: 스토리지 용량 초과', 'error');
+      }
+    }
+
+    // ===== 포탈 설정 로드 =====
+    function loadConfig() {
+      try {
+        const data = localStorage.getItem('portalConfig');
+        const config = data ? JSON.parse(data) : {};
+        document.getElementById('cfgTitle').value = config.title || 'My Portal';
+        document.getElementById('cfgSubtitle').value = config.subtitle || '나의 앱 모음';
+        updatePreviewHeader(config.title || 'My Portal', config.subtitle || '나의 앱 모음');
+      } catch {
+        document.getElementById('cfgTitle').value = 'My Portal';
+        document.getElementById('cfgSubtitle').value = '나의 앱 모음';
+      }
+    }
+
+    // ===== 포탈 설정 저장 =====
+    function saveConfig() {
+      const title = document.getElementById('cfgTitle').value.trim() || 'My Portal';
+      const subtitle = document.getElementById('cfgSubtitle').value.trim() || '나의 앱 모음';
+      try {
+        localStorage.setItem('portalConfig', JSON.stringify({ title, subtitle }));
+        updatePreviewHeader(title, subtitle);
+        showToast('설정이 저장되었습니다', 'success');
+      } catch {
+        showToast('설정 저장 실패', 'error');
+      }
+    }
+
+    // ===== 미리보기 헤더 업데이트 =====
+    function updatePreviewHeader(title, subtitle) {
+      document.getElementById('previewTitle').textContent = title;
+      document.getElementById('previewSubtitle').textContent = subtitle;
+    }
+
+    // ===== 색상 프리셋 렌더링 =====
+    function renderColorPresets() {
+      const container = document.getElementById('colorPresets');
+      container.innerHTML = COLOR_PRESETS.map(color => `
+        <div class="color-preset"
+             style="background:${color}"
+             title="${color}"
+             onclick="selectPresetColor('${color}')"></div>
+      `).join('');
+    }
+
+    // ===== 프리셋 색상 선택 =====
+    function selectPresetColor(color) {
+      document.getElementById('appColor').value = color;
+      document.getElementById('colorPicker').value = color;
+      // 활성 프리셋 표시
+      document.querySelectorAll('.color-preset').forEach(el => {
+        el.classList.toggle('active', el.style.background === color ||
+          el.style.backgroundColor === color);
+      });
+      updateIconPreview();
+    }
+
+    // ===== 색상 입력 동기화 (텍스트 → 피커) =====
+    function syncColorPicker() {
+      const val = document.getElementById('appColor').value;
+      if (/^#[0-9a-fA-F]{6}$/.test(val)) {
+        document.getElementById('colorPicker').value = val;
+      }
+    }
+
+    // ===== 색상 입력 동기화 (피커 → 텍스트) =====
+    function syncColorInput() {
+      const val = document.getElementById('colorPicker').value;
+      document.getElementById('appColor').value = val;
+      updateIconPreview();
+    }
+
+    // ===== 아이콘 미리보기 업데이트 =====
+    function updateIconPreview() {
+      const icon = document.getElementById('appIcon').value;
+      const color = document.getElementById('appColor').value || '#7c4dff';
+      const preview = document.getElementById('iconPreview');
+      preview.style.background = color;
+
+      if (icon && icon.startsWith('data:')) {
+        preview.innerHTML = `<img src="${icon}" alt="아이콘">`;
+      } else {
+        preview.textContent = icon || '📦';
+      }
+    }
+
+    // ===== 이미지 파일 업로드 처리 =====
+    function handleIconUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      // 파일 크기 제한 (500KB)
+      if (file.size > 500 * 1024) {
+        showToast('이미지 크기는 500KB 이하여야 합니다', 'error');
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const dataUrl = e.target.result;
+        document.getElementById('appIcon').value = dataUrl;
+        updateIconPreview();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // ===== 앱 저장 (추가 또는 수정) =====
+    function saveApp() {
+      const name = document.getElementById('appName').value.trim();
+      const url = document.getElementById('appUrl').value.trim();
+
+      // 필수 항목 검증
+      if (!name) {
+        showToast('앱 이름을 입력해주세요', 'error');
+        document.getElementById('appName').focus();
+        return;
+      }
+      if (!url) {
+        showToast('URL을 입력해주세요', 'error');
+        document.getElementById('appUrl').focus();
+        return;
+      }
+
+      const icon = document.getElementById('appIcon').value.trim();
+      const desc = document.getElementById('appDesc').value.trim();
+      const color = document.getElementById('appColor').value.trim() || '#7c4dff';
+
+      if (editingId !== null) {
+        // 수정 모드
+        const idx = apps.findIndex(a => a.id === editingId);
+        if (idx !== -1) {
+          apps[idx] = { ...apps[idx], name, description: desc, icon, url, color };
+          showToast(`"${name}" 앱이 수정되었습니다`, 'success');
+        }
+      } else {
+        // 신규 추가 모드
+        const newApp = {
+          id: Date.now().toString(),
+          name,
+          description: desc,
+          icon: icon || '📦',
+          url,
+          color,
+          order: apps.length
+        };
+        apps.push(newApp);
+        showToast(`"${name}" 앱이 추가되었습니다`, 'success');
+      }
+
+      saveApps();
+      resetForm();
+      renderAppList();
+      renderPreview();
+    }
+
+    // ===== 폼 초기화 =====
+    function resetForm() {
+      editingId = null;
+      document.getElementById('appName').value = '';
+      document.getElementById('appDesc').value = '';
+      document.getElementById('appUrl').value = '';
+      document.getElementById('appIcon').value = '';
+      document.getElementById('appColor').value = '#7c4dff';
+      document.getElementById('colorPicker').value = '#7c4dff';
+      document.getElementById('iconFileInput').value = '';
+
+      // 수정 모드 UI 해제
+      document.getElementById('appForm').classList.remove('editing');
+      document.getElementById('editingBadge').classList.remove('show');
+
+      updateIconPreview();
+    }
+
+    // ===== 편집 모드로 진입 =====
+    function editApp(id) {
+      const app = apps.find(a => a.id === id);
+      if (!app) return;
+
+      editingId = id;
+      document.getElementById('appName').value = app.name || '';
+      document.getElementById('appDesc').value = app.description || '';
+      document.getElementById('appUrl').value = app.url || '';
+      document.getElementById('appIcon').value = app.icon || '';
+      document.getElementById('appColor').value = app.color || '#7c4dff';
+      document.getElementById('colorPicker').value = app.color || '#7c4dff';
+
+      // 수정 모드 UI 활성화
+      document.getElementById('appForm').classList.add('editing');
+      document.getElementById('editingBadge').classList.add('show');
+
+      updateIconPreview();
+
+      // 폼으로 스크롤 (모바일)
+      document.getElementById('panelForm').scrollTop = 0;
+      if (window.innerWidth <= 900) {
+        switchTab('form');
+      }
+    }
+
+    // ===== 삭제 다이얼로그 열기 =====
+    function deleteApp(id) {
+      const app = apps.find(a => a.id === id);
+      if (!app) return;
+      deleteTargetId = id;
+      document.getElementById('deleteDialogDesc').innerHTML =
+        `<strong>"${escapeHtml(app.name)}"</strong> 앱을 삭제하시겠습니까?<br>이 작업은 되돌릴 수 없습니다.`;
+      document.getElementById('deleteDialog').classList.add('show');
+    }
+
+    // ===== 삭제 다이얼로그 닫기 =====
+    function closeDeleteDialog() {
+      document.getElementById('deleteDialog').classList.remove('show');
+      deleteTargetId = null;
+    }
+
+    // ===== 삭제 확인 =====
+    function confirmDelete() {
+      if (!deleteTargetId) return;
+      const app = apps.find(a => a.id === deleteTargetId);
+      apps = apps.filter(a => a.id !== deleteTargetId);
+      reorderApps();
+      saveApps();
+      renderAppList();
+      renderPreview();
+      closeDeleteDialog();
+      if (app) showToast(`"${app.name}" 앱이 삭제되었습니다`, 'success');
+      // 수정 중이던 앱이 삭제된 경우 폼 초기화
+      if (editingId === deleteTargetId) resetForm();
+    }
+
+    // ===== 순서 변경 (위로) =====
+    function moveUp(id) {
+      const idx = apps.findIndex(a => a.id === id);
+      if (idx <= 0) return;
+      [apps[idx - 1], apps[idx]] = [apps[idx], apps[idx - 1]];
+      reorderApps();
+      saveApps();
+      renderAppList();
+      renderPreview();
+    }
+
+    // ===== 순서 변경 (아래로) =====
+    function moveDown(id) {
+      const idx = apps.findIndex(a => a.id === id);
+      if (idx < 0 || idx >= apps.length - 1) return;
+      [apps[idx], apps[idx + 1]] = [apps[idx + 1], apps[idx]];
+      reorderApps();
+      saveApps();
+      renderAppList();
+      renderPreview();
+    }
+
+    // ===== 순서 번호 재정렬 =====
+    function reorderApps() {
+      apps.forEach((app, i) => { app.order = i; });
+    }
+
+    // ===== 앱 목록 렌더링 =====
+    function renderAppList() {
+      const list = document.getElementById('appList');
+      const countEl = document.getElementById('appCount');
+      countEl.textContent = `${apps.length}개`;
+
+      if (apps.length === 0) {
+        list.innerHTML = `
+          <div class="empty-list">
+            <span class="empty-list-icon">📭</span>
+            <p>등록된 앱이 없습니다.<br>왼쪽 폼으로 앱을 추가해보세요.</p>
+          </div>
+        `;
+        return;
+      }
+
+      list.innerHTML = apps.map((app, idx) => `
+        <div class="app-item">
+          <div class="app-item-color" style="background:${app.color || '#7c4dff'}"></div>
+          <div class="app-item-icon" style="background:${app.color || '#7c4dff'}">
+            ${renderIconHtml(app.icon)}
+          </div>
+          <div class="app-item-info">
+            <div class="app-item-name">${escapeHtml(app.name)}</div>
+            <div class="app-item-url">${escapeHtml(app.url || '')}</div>
+          </div>
+          <div class="app-item-actions">
+            <button class="btn btn-icon btn-sm" onclick="moveUp('${app.id}')" title="위로" ${idx === 0 ? 'disabled style="opacity:0.3"' : ''}>↑</button>
+            <button class="btn btn-icon btn-sm" onclick="moveDown('${app.id}')" title="아래로" ${idx === apps.length - 1 ? 'disabled style="opacity:0.3"' : ''}>↓</button>
+            <button class="btn btn-icon btn-sm" onclick="editApp('${app.id}')" title="편집">✏️</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteApp('${app.id}')" title="삭제">🗑️</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // ===== 미리보기 렌더링 =====
+    function renderPreview() {
+      const grid = document.getElementById('previewGrid');
+
+      if (apps.length === 0) {
+        grid.innerHTML = '<div class="preview-empty">등록된 앱이 없습니다</div>';
+        return;
+      }
+
+      grid.innerHTML = apps.map(app => `
+        <div class="preview-card" style="--card-color:${app.color || '#7c4dff'}">
+          <div class="preview-card-icon" style="background:${app.color || '#7c4dff'}">
+            ${renderIconHtml(app.icon)}
+          </div>
+          <div class="preview-card-name">${escapeHtml(app.name)}</div>
+        </div>
+      `).join('');
+    }
+
+    // ===== 아이콘 HTML 렌더링 =====
+    function renderIconHtml(icon) {
+      if (!icon) return '📦';
+      if (icon.startsWith('data:')) {
+        return `<img src="${icon}" alt="아이콘">`;
+      }
+      return escapeHtml(icon);
+    }
+
+    // ===== XSS 방지용 HTML 이스케이프 =====
+    function escapeHtml(str) {
+      if (!str) return '';
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    // ===== 토스트 알림 표시 =====
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      toast.className = `toast toast-${type}`;
+      toast.innerHTML = `<span>${type === 'success' ? '✅' : '❌'}</span><span>${escapeHtml(message)}</span>`;
+      container.appendChild(toast);
+
+      // 3초 후 자동 제거
+      setTimeout(() => {
+        toast.style.animation = 'toastOut 0.3s ease forwards';
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    }
+
+    // ===== 다이얼로그 외부 클릭으로 닫기 =====
+    document.getElementById('deleteDialog').addEventListener('click', function(e) {
+      if (e.target === this) closeDeleteDialog();
+    });
+
+    // ===== 모바일 탭 전환 =====
+    function switchTab(tab) {
+      const tabs = document.querySelectorAll('.tab-btn');
+      const panelForm = document.getElementById('panelForm');
+      const panelList = document.getElementById('panelList');
+
+      if (tab === 'form') {
+        tabs[0].classList.add('active');
+        tabs[1].classList.remove('active');
+        panelForm.style.display = 'block';
+        panelList.style.display = 'none';
+      } else {
+        tabs[0].classList.remove('active');
+        tabs[1].classList.add('active');
+        panelForm.style.display = 'none';
+        panelList.style.display = 'block';
+      }
+    }
+
+    // ===== 설정 입력 실시간 미리보기 =====
+    document.getElementById('cfgTitle').addEventListener('input', function() {
+      document.getElementById('previewTitle').textContent = this.value || 'My Portal';
+    });
+    document.getElementById('cfgSubtitle').addEventListener('input', function() {
+      document.getElementById('previewSubtitle').textContent = this.value || '나의 앱 모음';
+    });
+
+    // ===== 아이콘 입력 변경 시 미리보기 갱신 =====
+    document.getElementById('appColor').addEventListener('input', updateIconPreview);
+
+    // ===== 페이지 초기화 실행 =====
+    init();
+  </script>
+</body>
+</html>

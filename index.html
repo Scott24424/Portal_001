@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <!-- 기본 메타 태그 -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Portal</title>
+  <style>
+    /* ===== 전역 스타일 ===== */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
+      font-family: 'Outfit', 'Noto Sans KR', sans-serif;
+      color: #fff;
+      overflow-x: hidden;
+    }
+
+    /* ===== 배경 장식 효과 ===== */
+    body::before {
+      content: '';
+      position: fixed;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background: radial-gradient(ellipse at 20% 20%, rgba(120, 80, 255, 0.15) 0%, transparent 50%),
+                  radial-gradient(ellipse at 80% 80%, rgba(0, 180, 255, 0.10) 0%, transparent 50%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ===== 헤더 영역 ===== */
+    .header {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+      padding: 60px 20px 40px;
+    }
+
+    .header-title {
+      font-size: clamp(2rem, 5vw, 3.5rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      text-shadow: 0 0 40px rgba(160, 120, 255, 0.6),
+                   0 0 80px rgba(160, 120, 255, 0.3);
+      margin-bottom: 12px;
+    }
+
+    .header-subtitle {
+      font-size: clamp(0.9rem, 2vw, 1.1rem);
+      color: rgba(255, 255, 255, 0.55);
+      font-weight: 300;
+      letter-spacing: 0.05em;
+    }
+
+    /* ===== 메인 콘텐츠 영역 ===== */
+    .main {
+      position: relative;
+      z-index: 1;
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 20px 32px 100px;
+    }
+
+    /* ===== 카드 그리드 ===== */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 24px;
+    }
+
+    /* 반응형 그리드 */
+    @media (max-width: 480px) {
+      .grid { grid-template-columns: 1fr; gap: 16px; }
+      .main { padding: 20px 16px 100px; }
+    }
+    @media (min-width: 481px) and (max-width: 768px) {
+      .grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (min-width: 769px) and (max-width: 1200px) {
+      .grid { grid-template-columns: repeat(3, 1fr); }
+    }
+    @media (min-width: 1201px) {
+      .grid { grid-template-columns: repeat(4, 1fr); }
+    }
+
+    /* ===== 앱 카드 (glassmorphism) ===== */
+    .card {
+      position: relative;
+      background: rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 0.5px solid rgba(255, 255, 255, 0.18);
+      border-radius: 20px;
+      padding: 28px 20px 24px;
+      cursor: pointer;
+      text-decoration: none;
+      color: inherit;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1),
+                  box-shadow 0.3s ease,
+                  background 0.3s ease;
+      overflow: hidden;
+    }
+
+    /* 카드 상단 액센트 바 */
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: var(--card-color, #7c4dff);
+      border-radius: 20px 20px 0 0;
+    }
+
+    /* 카드 호버 효과 */
+    .card:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4),
+                  0 0 30px rgba(160, 120, 255, 0.15);
+      background: rgba(255, 255, 255, 0.10);
+    }
+
+    /* 카드 클릭 효과 */
+    .card:active {
+      transform: translateY(-2px) scale(0.97);
+      transition: transform 0.1s ease;
+    }
+
+    /* ===== 아이콘 영역 ===== */
+    .card-icon {
+      width: 72px;
+      height: 72px;
+      border-radius: 16px;
+      background: var(--card-color, #7c4dff);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 36px;
+      line-height: 1;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .card-icon img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    /* ===== 카드 텍스트 ===== */
+    .card-name {
+      font-size: 1rem;
+      font-weight: 700;
+      text-align: center;
+      letter-spacing: -0.01em;
+    }
+
+    .card-desc {
+      font-size: 0.78rem;
+      color: rgba(255, 255, 255, 0.5);
+      text-align: center;
+      line-height: 1.5;
+      word-break: keep-all;
+    }
+
+    /* ===== 빈 상태 메시지 ===== */
+    .empty-state {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 80px 20px;
+      color: rgba(255, 255, 255, 0.4);
+    }
+
+    .empty-icon {
+      font-size: 64px;
+      margin-bottom: 20px;
+      display: block;
+      opacity: 0.5;
+    }
+
+    .empty-title {
+      font-size: 1.3rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+      color: rgba(255, 255, 255, 0.6);
+    }
+
+    .empty-desc {
+      font-size: 0.9rem;
+      margin-bottom: 28px;
+    }
+
+    .empty-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 28px;
+      background: rgba(124, 77, 255, 0.3);
+      border: 1px solid rgba(124, 77, 255, 0.5);
+      border-radius: 12px;
+      color: rgba(255, 255, 255, 0.85);
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 500;
+      transition: background 0.2s, transform 0.2s;
+    }
+
+    .empty-btn:hover {
+      background: rgba(124, 77, 255, 0.5);
+      transform: translateY(-2px);
+    }
+
+    /* ===== 플로팅 관리자 버튼 ===== */
+    .fab {
+      position: fixed;
+      bottom: 28px;
+      right: 28px;
+      z-index: 100;
+    }
+
+    .fab-btn {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      padding: 14px 16px;
+      background: rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 50px;
+      color: rgba(255, 255, 255, 0.85);
+      text-decoration: none;
+      font-size: 1.1rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+      overflow: hidden;
+      white-space: nowrap;
+    }
+
+    .fab-label {
+      max-width: 0;
+      overflow: hidden;
+      font-size: 0.85rem;
+      transition: max-width 0.3s ease, margin-left 0.3s ease;
+    }
+
+    .fab-btn:hover {
+      background: rgba(255, 255, 255, 0.22);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+    }
+
+    .fab-btn:hover .fab-label {
+      max-width: 60px;
+      margin-left: 8px;
+    }
+
+    /* ===== 카드 진입 애니메이션 ===== */
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .card {
+      animation: fadeInUp 0.4s ease backwards;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 헤더 영역 -->
+  <header class="header">
+    <h1 class="header-title" id="portalTitle">My Portal</h1>
+    <p class="header-subtitle" id="portalSubtitle">나의 앱 모음</p>
+  </header>
+
+  <!-- 메인 카드 그리드 -->
+  <main class="main">
+    <div class="grid" id="appGrid">
+      <!-- 앱 카드가 여기에 동적으로 삽입됩니다 -->
+    </div>
+  </main>
+
+  <!-- 우측 하단 플로팅 관리자 버튼 -->
+  <div class="fab">
+    <a href="admin.html" class="fab-btn" title="관리 페이지로 이동">
+      <span>⚙️</span>
+      <span class="fab-label">관리</span>
+    </a>
+  </div>
+
+  <script>
+    // ===== 포탈 설정 로드 =====
+    function loadConfig() {
+      const defaultConfig = { title: 'My Portal', subtitle: '나의 앱 모음' };
+      try {
+        const saved = localStorage.getItem('portalConfig');
+        return saved ? Object.assign(defaultConfig, JSON.parse(saved)) : defaultConfig;
+      } catch {
+        return defaultConfig;
+      }
+    }
+
+    // ===== 앱 데이터 로드 =====
+    function loadApps() {
+      try {
+        const data = localStorage.getItem('portalApps');
+        if (!data) return [];
+        const apps = JSON.parse(data);
+        // order 기준으로 정렬
+        return apps.sort((a, b) => (a.order || 0) - (b.order || 0));
+      } catch {
+        return [];
+      }
+    }
+
+    // ===== 아이콘 렌더링 =====
+    // base64 이미지 또는 이모지를 처리
+    function renderIcon(icon) {
+      if (!icon) return '<span>📦</span>';
+      if (icon.startsWith('data:')) {
+        return `<img src="${icon}" alt="앱 아이콘">`;
+      }
+      return `<span>${icon}</span>`;
+    }
+
+    // ===== 카드 렌더링 =====
+    function renderCards(apps) {
+      const grid = document.getElementById('appGrid');
+      grid.innerHTML = '';
+
+      if (apps.length === 0) {
+        // 빈 상태 표시
+        grid.innerHTML = `
+          <div class="empty-state">
+            <span class="empty-icon">🚀</span>
+            <p class="empty-title">등록된 앱이 없습니다</p>
+            <p class="empty-desc">관리 페이지에서 앱을 추가해보세요</p>
+            <a href="admin.html" class="empty-btn">
+              <span>⚙️</span> 앱 추가하러 가기
+            </a>
+          </div>
+        `;
+        return;
+      }
+
+      // 각 앱 카드 생성
+      apps.forEach((app, index) => {
+        const card = document.createElement('a');
+        card.className = 'card';
+        card.href = app.url || '#';
+        card.target = '_blank';
+        card.rel = 'noopener noreferrer';
+        card.style.setProperty('--card-color', app.color || '#7c4dff');
+        card.style.animationDelay = `${index * 0.06}s`;
+
+        card.innerHTML = `
+          <div class="card-icon" style="background: ${app.color || '#7c4dff'}">
+            ${renderIcon(app.icon)}
+          </div>
+          <span class="card-name">${escapeHtml(app.name || '앱')}</span>
+          ${app.description ? `<span class="card-desc">${escapeHtml(app.description)}</span>` : ''}
+        `;
+
+        grid.appendChild(card);
+      });
+    }
+
+    // ===== XSS 방지용 HTML 이스케이프 =====
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    // ===== 페이지 초기화 =====
+    function init() {
+      // 설정 적용
+      const config = loadConfig();
+      document.getElementById('portalTitle').textContent = config.title;
+      document.getElementById('portalSubtitle').textContent = config.subtitle;
+      document.title = config.title;
+
+      // 앱 카드 렌더링
+      const apps = loadApps();
+      renderCards(apps);
+    }
+
+    // ===== storage 이벤트로 다른 탭에서의 변경 감지 =====
+    window.addEventListener('storage', (e) => {
+      if (e.key === 'portalApps' || e.key === 'portalConfig') {
+        init();
+      }
+    });
+
+    // 페이지 로드 시 실행
+    init();
+  </script>
+</body>
+</html>
