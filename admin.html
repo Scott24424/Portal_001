@@ -819,7 +819,24 @@
   <!-- ===== 토스트 컨테이너 ===== -->
   <div id="toastContainer"></div>
 
-  <script>
+  <script type="module">
+    import { initializeApp }  from "https://www.gstatic.com/firebasejs/12.10.0/firebase-app.js";
+    import { getDatabase, ref, onValue, set, get }
+      from "https://www.gstatic.com/firebasejs/12.10.0/firebase-database.js";
+
+    // ===== Firebase 초기화 =====
+    const firebaseConfig = {
+      apiKey:            "AIzaSyBg3GcFm2kb9wYkiBkhdMr4CtEnnJUFEoA",
+      authDomain:        "portal-001-b2be2.firebaseapp.com",
+      databaseURL:       "https://portal-001-b2be2-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId:         "portal-001-b2be2",
+      storageBucket:     "portal-001-b2be2.firebasestorage.app",
+      messagingSenderId: "154089541753",
+      appId:             "1:154089541753:web:06334a032f7b0e945544a8"
+    };
+    const app = initializeApp(firebaseConfig);
+    const db  = getDatabase(app);
+
     // ===== 전역 상태 =====
     let apps = [];           // 앱 목록
     let editingId = null;    // 수정 중인 앱 ID (null이면 신규 추가 모드)
@@ -834,58 +851,46 @@
 
     // ===== 초기화 =====
     function init() {
-      loadApps();
-      loadConfig();
       renderColorPresets();
-      renderAppList();
-      renderPreview();
       updateIconPreview();
-    }
-
-    // ===== localStorage에서 앱 데이터 로드 =====
-    function loadApps() {
-      try {
-        const data = localStorage.getItem('portalApps');
-        apps = data ? JSON.parse(data) : [];
-      } catch {
-        apps = [];
-      }
-      apps.sort((a, b) => (a.order || 0) - (b.order || 0));
-    }
-
-    // ===== localStorage에 앱 데이터 저장 =====
-    function saveApps() {
-      try {
-        localStorage.setItem('portalApps', JSON.stringify(apps));
-      } catch (e) {
-        showToast('저장 실패: 스토리지 용량 초과', 'error');
-      }
-    }
-
-    // ===== 포탈 설정 로드 =====
-    function loadConfig() {
-      try {
-        const data = localStorage.getItem('portalConfig');
-        const config = data ? JSON.parse(data) : {};
+      // Firebase에서 데이터 실시간 구독
+      onValue(ref(db, 'portal'), (snapshot) => {
+        const data = snapshot.val() || {};
+        // 설정 로드
+        const config = data.settings || {};
         document.getElementById('cfgTitle').value = config.title || 'My Portal';
         document.getElementById('cfgSubtitle').value = config.subtitle || '나의 앱 모음';
         updatePreviewHeader(config.title || 'My Portal', config.subtitle || '나의 앱 모음');
-      } catch {
-        document.getElementById('cfgTitle').value = 'My Portal';
-        document.getElementById('cfgSubtitle').value = '나의 앱 모음';
+        // 앱 목록 로드
+        const raw = data.links;
+        const arr = raw ? (Array.isArray(raw) ? raw : Object.values(raw)) : [];
+        apps = arr.filter(Boolean).sort((a, b) => (a.order || 0) - (b.order || 0));
+        renderAppList();
+        renderPreview();
+      }, (error) => {
+        showToast('Firebase 연결 오류: ' + error.message, 'error');
+      });
+    }
+
+    // ===== Firebase에 앱 데이터 저장 =====
+    async function saveApps() {
+      try {
+        await set(ref(db, 'portal/links'), apps);
+      } catch (e) {
+        showToast('저장 실패: ' + e.message, 'error');
       }
     }
 
     // ===== 포탈 설정 저장 =====
-    function saveConfig() {
+    async function saveConfig() {
       const title = document.getElementById('cfgTitle').value.trim() || 'My Portal';
       const subtitle = document.getElementById('cfgSubtitle').value.trim() || '나의 앱 모음';
       try {
-        localStorage.setItem('portalConfig', JSON.stringify({ title, subtitle }));
+        await set(ref(db, 'portal/settings'), { title, subtitle });
         updatePreviewHeader(title, subtitle);
         showToast('설정이 저장되었습니다', 'success');
-      } catch {
-        showToast('설정 저장 실패', 'error');
+      } catch (e) {
+        showToast('설정 저장 실패: ' + e.message, 'error');
       }
     }
 
@@ -968,7 +973,7 @@
     }
 
     // ===== 앱 저장 (추가 또는 수정) =====
-    function saveApp() {
+    async function saveApp() {
       const name = document.getElementById('appName').value.trim();
       const url = document.getElementById('appUrl').value.trim();
 
@@ -1010,7 +1015,7 @@
         showToast(`"${name}" 앱이 추가되었습니다`, 'success');
       }
 
-      saveApps();
+      await saveApps();
       resetForm();
       renderAppList();
       renderPreview();
@@ -1077,12 +1082,12 @@
     }
 
     // ===== 삭제 확인 =====
-    function confirmDelete() {
+    async function confirmDelete() {
       if (!deleteTargetId) return;
       const app = apps.find(a => a.id === deleteTargetId);
       apps = apps.filter(a => a.id !== deleteTargetId);
       reorderApps();
-      saveApps();
+      await saveApps();
       renderAppList();
       renderPreview();
       closeDeleteDialog();
@@ -1092,23 +1097,23 @@
     }
 
     // ===== 순서 변경 (위로) =====
-    function moveUp(id) {
+    async function moveUp(id) {
       const idx = apps.findIndex(a => a.id === id);
       if (idx <= 0) return;
       [apps[idx - 1], apps[idx]] = [apps[idx], apps[idx - 1]];
       reorderApps();
-      saveApps();
+      await saveApps();
       renderAppList();
       renderPreview();
     }
 
     // ===== 순서 변경 (아래로) =====
-    function moveDown(id) {
+    async function moveDown(id) {
       const idx = apps.findIndex(a => a.id === id);
       if (idx < 0 || idx >= apps.length - 1) return;
       [apps[idx], apps[idx + 1]] = [apps[idx + 1], apps[idx]];
       reorderApps();
-      saveApps();
+      await saveApps();
       renderAppList();
       renderPreview();
     }
@@ -1242,6 +1247,23 @@
 
     // ===== 페이지 초기화 실행 =====
     init();
+
+    // ===== 전역 함수 등록 (module 스크립트 → HTML onclick 연결) =====
+    window.saveConfig        = saveConfig;
+    window.saveApp           = saveApp;
+    window.resetForm         = resetForm;
+    window.editApp           = editApp;
+    window.deleteApp         = deleteApp;
+    window.confirmDelete     = confirmDelete;
+    window.closeDeleteDialog = closeDeleteDialog;
+    window.moveUp            = moveUp;
+    window.moveDown          = moveDown;
+    window.switchTab         = switchTab;
+    window.selectPresetColor = selectPresetColor;
+    window.syncColorPicker   = syncColorPicker;
+    window.syncColorInput    = syncColorInput;
+    window.updateIconPreview = updateIconPreview;
+    window.handleIconUpload  = handleIconUpload;
   </script>
 </body>
 </html>
